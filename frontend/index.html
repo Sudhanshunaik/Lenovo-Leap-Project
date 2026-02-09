@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Farmer Risk Assessment</title>
+  <!-- n8n Chat Widget Styles -->
+  <link href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css" rel="stylesheet" />
+</head>
+
+<body>
+  <div id="cesiumContainer"></div>
+
+  <!-- View Toggle Switch -->
+  <div class="view-toggle-container">
+    <div class="toggle-switch">
+      <input type="checkbox" id="view-toggle" class="toggle-input">
+      <label for="view-toggle" class="toggle-label">
+        <span class="toggle-option">🌏 Globe</span>
+        <span class="toggle-option">📊 Dashboard</span>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Dashboard Interface (Hidden by default) -->
+  <div id="dashboard-container" class="hidden">
+    <div class="dashboard-grid">
+      <!-- 1. Mandi Market Prices Ticker -->
+      <div class="dashboard-card full-width mandi-ticker">
+        <h3>💰 Live Market Prices (Mandi)</h3>
+        <div class="ticker-wrap">
+          <div class="ticker-content" id="mandi-ticker-content">
+            <!-- Items injected by JS -->
+            <span class="ticker-item">🌾 Wheat: ₹2125/q</span>
+            <span class="ticker-item">🍚 Rice: ₹1950/q</span>
+            <span class="ticker-item">🌽 Corn: ₹1800/q</span>
+            <span class="ticker-item">🧶 Cotton: ₹6200/q</span>
+            <span class="ticker-item">🥭 Mango: ₹4500/q</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Weather Cards -->
+      <div class="dashboard-card weather-section">
+        <h3>🌤️ 7-Day Forecast</h3>
+        <div class="weather-grid" id="weather-forecast-grid">
+          <div class="weather-day-card">
+            <span class="day">Mon</span>
+            <span class="icon">☀️</span>
+            <span class="temp">32°C</span>
+          </div>
+          <div class="weather-day-card">
+            <span class="day">Tue</span>
+            <span class="icon">⛅</span>
+            <span class="temp">30°C</span>
+          </div>
+          <div class="weather-day-card">
+            <span class="day">Wed</span>
+            <span class="icon">🌧️</span>
+            <span class="temp">28°C</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Soil Health Gauge -->
+      <div class="dashboard-card soil-section">
+        <h3>🌱 Soil Health</h3>
+        <div class="soil-stats">
+          <div class="soil-meter">
+            <div class="meter-label">Nitrogen (N)</div>
+            <div class="meter-bar">
+              <div class="fill" style="width: 70%; background: #10b981;"></div>
+            </div>
+            <span class="value">Good</span>
+          </div>
+          <div class="soil-meter">
+            <div class="meter-label">Phosphorus (P)</div>
+            <div class="meter-bar">
+              <div class="fill" style="width: 40%; background: #f59e0b;"></div>
+            </div>
+            <span class="value">Medium</span>
+          </div>
+          <div class="soil-meter">
+            <div class="meter-label">Potassium (K)</div>
+            <div class="meter-bar">
+              <div class="fill" style="width: 85%; background: #10b981;"></div>
+            </div>
+            <span class="value">High</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Community Feed -->
+      <div class="dashboard-card news-section">
+        <h3>📢 Community Updates</h3>
+        <ul class="news-list">
+          <li>🦠 <strong>Alert:</strong> Yellow Rust reported in Ratnagiri district.</li>
+          <li>🚜 <strong>Scheme:</strong> New subsidy for drip irrigation released.</li>
+          <li>📅 <strong>Event:</strong> Kisan Mela on Feb 10th at DAPOLI University.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calendar Interface (Redesigned) -->
+  <div id="calendar-panel" class="hidden">
+    <!-- Header with Progress -->
+    <div class="calendar-header">
+      <div class="crop-info">
+        <span id="calendar-crop-name">Wheat</span>
+        <span class="crop-day">• Day <span id="crop-current-day">45</span> of <span
+            id="crop-total-days">120</span></span>
+      </div>
+      <div class="progress-container">
+        <div class="progress-bar" id="crop-progress-bar" style="width: 40%"></div>
+        <span class="progress-text" id="crop-progress-text">40%</span>
+      </div>
+      <button id="close-calendar">×</button>
+    </div>
+
+    <!-- Month Navigation -->
+    <div class="month-nav">
+      <span id="current-month-year">January 2026</span>
+      <div class="nav-arrows">
+        <button id="prev-month">‹</button>
+        <button id="next-month">›</button>
+      </div>
+    </div>
+
+    <!-- Calendar Grid -->
+    <div class="calendar-grid">
+      <div class="weekday">Sun</div>
+      <div class="weekday">Mon</div>
+      <div class="weekday">Tue</div>
+      <div class="weekday">Wed</div>
+      <div class="weekday">Thu</div>
+      <div class="weekday">Fri</div>
+      <div class="weekday">Sat</div>
+    </div>
+    <div id="calendar-days" class="calendar-days-grid"></div>
+
+    <!-- Crop Growth Timeline -->
+    <div class="timeline-section">
+      <h4>Crop Growth Timeline</h4>
+      <div class="growth-timeline">
+        <div class="timeline-phase sowing" style="width: 5%">
+          <span class="phase-label">Sowing</span>
+          <span class="phase-days">(Days 0-5)</span>
+        </div>
+        <div class="timeline-phase vegetative" style="width: 45%">
+          <span class="phase-label">Vegetative</span>
+          <span class="phase-days">(Days 6-60)</span>
+        </div>
+        <div class="timeline-phase flowering" style="width: 25%">
+          <span class="phase-label">Flowering</span>
+          <span class="phase-days">(Days 61-90)</span>
+        </div>
+        <div class="timeline-phase harvesting" style="width: 25%">
+          <span class="phase-label">Harvesting</span>
+          <span class="phase-days">(Days 91-120)</span>
+        </div>
+        <div class="timeline-marker" id="today-marker" style="left: 40%">
+          <span class="marker-label">Today</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's Tasks -->
+    <div class="tasks-section">
+      <h4>Today's Tasks</h4>
+      <div id="todays-tasks">
+        <div class="task-card">
+          <div class="task-date">Jan 28 - Today</div>
+          <div class="task-item">
+            <span class="task-icon">🌾</span>
+            <span class="task-name">Top Dressing Fertilizer</span>
+            <input type="checkbox" class="task-checkbox">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Recommendations Section -->
+    <div class="ai-recommendations-section">
+      <h4>🤖 AI Recommendations</h4>
+      <div id="ai-recommendations-content">
+        <div class="recommendation-card">
+          <span class="rec-icon">💧</span>
+          <div class="rec-details">
+            <span class="rec-title">Irrigation</span>
+            <span class="rec-text" id="rec-irrigation">Generate calendar to see recommendations</span>
+          </div>
+        </div>
+        <div class="recommendation-card">
+          <span class="rec-icon">🧪</span>
+          <div class="rec-details">
+            <span class="rec-title">Pesticide</span>
+            <span class="rec-text" id="rec-pesticide">--</span>
+          </div>
+        </div>
+        <div class="recommendation-card">
+          <span class="rec-icon">🌾</span>
+          <div class="rec-details">
+            <span class="rec-title">Fertilizer</span>
+            <span class="rec-text" id="rec-fertilizer">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Row -->
+    <div class="calendar-settings">
+      <div class="input-group">
+        <label>Crop:</label>
+        <select id="crop-select">
+          <option value="Rice">Rice</option>
+          <option value="Wheat" selected>Wheat</option>
+          <option value="Cotton">Cotton</option>
+          <option value="Corn">Corn (Maize)</option>
+          <option value="Mango">Mango</option>
+          <option value="Sugarcane">Sugarcane</option>
+          <option value="Soybean">Soybean</option>
+          <option value="Groundnut">Groundnut</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Sowing Date:</label>
+        <input type="date" id="sowing-date">
+      </div>
+      <button id="generate-calendar-btn">Generate</button>
+    </div>
+  </div>
+  <button id="calendar-toggle-btn">📅</button>
+
+  <script type="module" src="/src/main.js"></script>
+
+  <!-- Custom Chat Interface -->
+  <div id="chat-container">
+    <div id="chat-header">
+      <span>🌾 Agri-Assistant</span>
+      <span style="font-size: 0.8rem; opacity: 0.7;">Your smart farming companion</span>
+      <button id="chat-close">×</button>
+    </div>
+    <div id="chat-messages">
+      <div class="message ai-message">Hello! 👋 I am your AI Farming Assistant.</div>
+      <div class="message ai-message">Ask me about crops, weather, soil health, or pest management!</div>
+    </div>
+    <div id="chat-input-area">
+      <input type="text" id="chat-input" placeholder="Type your question here..." />
+      <button id="chat-send">➤</button>
+    </div>
+  </div>
+  <button id="chat-toggle-btn">💬</button>
+
+  <script>
+    // Chat Toggle
+    const chatToggle = document.getElementById('chat-toggle-btn');
+    const chatContainer = document.getElementById('chat-container');
+    const chatClose = document.getElementById('chat-close');
+    const chatInput = document.getElementById('chat-input');
+    const chatSend = document.getElementById('chat-send');
+    const chatMessages = document.getElementById('chat-messages');
+
+    const N8N_WEBHOOK = 'http://localhost:8000/api/n8n-chat';
+
+    chatToggle.addEventListener('click', () => {
+      chatContainer.style.display = chatContainer.style.display === 'flex' ? 'none' : 'flex';
+    });
+
+    chatClose.addEventListener('click', () => {
+      chatContainer.style.display = 'none';
+    });
+
+    async function sendMessage() {
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      // Add user message
+      const userMsg = document.createElement('div');
+      userMsg.className = 'message user-message';
+      userMsg.textContent = text;
+      chatMessages.appendChild(userMsg);
+      chatInput.value = '';
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      // Add loading message
+      const loadingMsg = document.createElement('div');
+      loadingMsg.className = 'message ai-message';
+      loadingMsg.textContent = 'Thinking...';
+      chatMessages.appendChild(loadingMsg);
+
+      try {
+        const response = await fetch(N8N_WEBHOOK, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, sessionId: 'user-' + Date.now() })
+        });
+
+        loadingMsg.remove();
+
+        if (!response.ok) {
+          throw new Error('Server error');
+        }
+
+        const data = await response.json();
+        const aiMsg = document.createElement('div');
+        aiMsg.className = 'message ai-message';
+        aiMsg.textContent = data.output || data.response || data.text || data.message || JSON.stringify(data);
+        chatMessages.appendChild(aiMsg);
+      } catch (err) {
+        loadingMsg.textContent = '⚠️ Could not reach AI. Check your n8n workflow.';
+      }
+
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatSend.addEventListener('click', sendMessage);
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+  </script>
+</body>
+
+</html>
